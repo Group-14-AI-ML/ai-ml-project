@@ -59,6 +59,11 @@ def build_configuration_means(runs: pd.DataFrame) -> pd.DataFrame:
         .rename(columns={TARGET_COLUMN: "mean_success_rate"})
     )
 
+def get_average_success_rate(runs: pd.DataFrame, column: str) -> float:
+    """Return the average success rate across all runs."""
+
+    # Calculate the mean of the specified column
+    return runs[column].mean()
 
 def summarize_factor(
     configuration_means: pd.DataFrame, factor_name: str
@@ -252,7 +257,11 @@ def main() -> None:
     """Run the analysis and save every plot."""
     PLOT_DIR.mkdir(parents=True, exist_ok=True)
     runs = load_runs()
+    average_success_rate = get_average_success_rate(runs, "eval_success_rate")
+    print(f"Average success rate across all runs: {average_success_rate:.3f}")
     configuration_means = build_configuration_means(runs)
+    average_success_rate = get_average_success_rate(configuration_means, "mean_success_rate")
+    print(f"Average success rate across all configurations: {average_success_rate:.3f}")
     summaries: dict[str, pd.DataFrame] = {}
     for factor_name in FACTOR_NAMES:
         summaries[factor_name] = summarize_factor(
