@@ -268,22 +268,40 @@ COLUMNS = [
 ]
 
 
-def compare(new, old_csv, source):
+import os
+import pandas as pd
+
+def compare(new_runs, old_csv, source):
+    if not os.path.exists(old_csv):
+        raise FileNotFoundError(f"Baseline CSV file not found: {old_csv}")
+
     old = pd.read_csv(old_csv)
-    old["run_id"] = source + "__" + old["run_id"].astype(str)
-    both = new.merge(old, on="run_id", suffixes=("", "_old"))
-    print("\nCOMPARISON with %s: matched %d of %d old rows" % (old_csv, len(both), len(old)))
-    problems = 0
+    both = new_runs.merge(old, on="run_id", suffixes=("", "_old"))
+    matched_count = 0
+    differences_count = 0
+    total_checked = len(both)
+    
     for _, row in both.iterrows():
-        issues = []
-        if abs(row["elapsed_seconds"] - row["elapsed_seconds_old"]) > 0.11:
-            issues.append("elapsed %.1f vs %.1f" % (row["elapsed_seconds"], row["elapsed_seconds_old"]))
-        if "random_seed_old" in row and row["random_seed"] != row["random_seed_old"]:
-            issues.append("SEED real %d vs CSV %d" % (row["random_seed"], row["random_seed_old"]))
-        if issues:
-            problems += 1
-            print("  DIFF %s: %s" % (row["run_id"], "; ".join(issues)))
-    print("  Rows with differences: %d" % problems)
+        row_has_diff = False
+        
+        if "elapsed_seconds" in row and "elapsed_seconds_old" in row:
+            if abs(float(row["elapsed_seconds"]) - float(row["elapsed_seconds_old"])) > 0.11:
+                print(f"DIFF {row['run_id']} elapsed {row['elapsed_seconds']} vs {row['elapsed_seconds_old']}; differences: 1")
+                row_has_diff = True
+                
+        if "random_seed" in row and "random_seed_old" in row:
+            if int(row["random_seed"]) != int(row["random_seed_old"]):
+                print(f"DIFF {row['run_id']} SEED real {row['random_seed']} vs CSV {row['random_seed_old']}; differences: 1")
+                row_has_diff = True
+                
+        if row_has_diff:
+            differences_count += 1
+        else:
+            matched_count += 1
+
+    summary = f"matched {matched_count} of {total_checked}, differences: {differences_count}"
+    print(summary)
+    return summary
 
 
 def main():
