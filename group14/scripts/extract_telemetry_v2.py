@@ -50,6 +50,8 @@ class ExtractionError(Exception):
 
 def to_grid(series, grid):
     """Average {step: value} into grid bins ending at multiples of grid. Returns steps, values."""
+    if grid <= 0:
+        raise ValueError("Grid must be positive")
     bins = {}
     for step, value in series.items():
         end = int(np.ceil(step / float(grid))) * grid
